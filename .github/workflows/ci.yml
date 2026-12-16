@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    name: Terraform fmt + validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - name: fmt
+        run: terraform fmt -check -recursive
+
+      - name: validate
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+
+  lint:
+    name: Dockerfile + shell lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: docker/Dockerfile
+
+      - name: shellcheck
+        run: shellcheck scripts/*.sh
+
+  build:
+    name: Docker build (no push)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout site source
+        uses: actions/checkout@v4
+        with:
+          repository: nafishiqbal12/website
+          path: app
+
+      - name: Build image
+        run: docker build -f docker/Dockerfile -t blockwavelab-web:ci .
+
+      - name: Smoke test
+        run: |
+          docker run -d --name web -p 8080:8080 blockwavelab-web:ci
+          for _ in $(seq 1 10); do
+            curl -fsS http://localhost:8080/healthz && break
+            sleep 2
+          done
+          PAGE=$(curl -fsS http://localhost:8080/)
+          grep -qi "<html" <<< "$PAGE"
