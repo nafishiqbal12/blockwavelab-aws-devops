@@ -1,0 +1,7 @@
+# cp backend.hcl.example backend.hcl, then put in the bucket name
+# that terraform/bootstrap printed.
+bucket       = "blockwavelab-tfstate-CHANGE_ME"
+key          = "prod/terraform.tfstate"
+region       = "ap-south-1"
+encrypt      = true
+use_lockfile = true # S3 native locking, no DynamoDB table needed (Terraform >= 1.10)
