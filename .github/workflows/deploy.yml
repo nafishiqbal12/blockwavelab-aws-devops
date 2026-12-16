@@ -24,6 +24,8 @@ env:
 
 jobs:
   deploy:
+    # Skip (instead of failing) until the AWS side exists and the repo variables are set
+    if: vars.AWS_ROLE_ARN != '' && vars.INSTANCE_ID != ''
     runs-on: ubuntu-latest
     # No `environment:` here on purpose. With an environment the OIDC subject becomes
     # repo:...:environment:production and the role's trust policy (ref:refs/heads/main) rejects it.
