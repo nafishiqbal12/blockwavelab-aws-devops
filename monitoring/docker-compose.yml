@@ -1,0 +1,43 @@
+# Monitoring for the one EC2 box: node-exporter (host metrics) -> Prometheus -> Grafana.
+# Start on the instance (via SSM session):
+#   cd /opt/monitoring && docker compose up -d
+# Prometheus is only reachable inside the docker network. Grafana is on :3000,
+# and the security group only lets my IP in.
+
+services:
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    command:
+      - "--path.rootfs=/host"
+    pid: host
+    volumes:
+      - /:/host:ro,rslave
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=7d" # small disk, small box
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prom-data:/prometheus
+    mem_limit: 300m
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set it in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana-datasource.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
+    mem_limit: 200m
+    restart: unless-stopped
+
+volumes:
+  prom-data:
+  grafana-data:
