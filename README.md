@@ -2,7 +2,7 @@
 
 The [BlockWaveLab website](https://github.com/nafishiqbal12/website) used to live on Netlify. This repo moves it onto AWS infrastructure that I own end to end: the network is written in Terraform, the site ships as a Docker image, and every push to `main` builds and deploys it with no SSH and no AWS access keys stored anywhere.
 
-**Live:** _add the URL from `terraform output site_url` once it is up_
+**Status:** the Terraform, Docker image and pipeline are done and CI passes. I am now bringing the stack up in my own AWS account (ap-south-1) and logging what breaks in [docs](docs/). The live URL goes here once `terraform apply` is done.
 
 ## Architecture
 
